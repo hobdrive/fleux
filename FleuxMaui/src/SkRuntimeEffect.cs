@@ -62,6 +62,7 @@ public class SkRuntimeEffectBlink : RuntimeEffect
         return true;
     }
 
+    // The returned paint belongs to the frame that consumes it.
     public override object GetState()
     {
         /*
@@ -112,13 +113,12 @@ public class SkRuntimeEffectBlink : RuntimeEffect
             0,   0,   inv, 0, clevel*color.Blue/255f,
             0,   0,   0,   1, 0
         };
-        var maskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 10 * clevel);
-        var blurFilter = SKImageFilter.CreateBlur(5, 5);
+        using var blurFilter = SKImageFilter.CreateBlur(5, 5);
+        using var colorFilter = SKColorFilter.CreateColorMatrix(colorMatrix);
 
         var paint = new SKPaint
         {
-            ColorFilter = SKColorFilter.CreateColorMatrix(colorMatrix),
-            //MaskFilter = maskFilter,
+            ColorFilter = colorFilter,
             ImageFilter = blurFilter,
         };
         return paint;

@@ -69,6 +69,11 @@ namespace System.Drawing
         // Track if we need new snapshot
         private bool snapshotInvalidated = false;
 
+        // A draw borrows the native image until SKCanvas has recorded the command.
+        // Resource eviction must not close that image in the middle of the borrow.
+        internal object NativeImageLock { get; } = new object();
+        internal bool IsDisposed { get; private set; }
+
         public abstract int Width{get; protected set;}
         public abstract int Height{get; protected set;}
 
@@ -84,80 +89,86 @@ namespace System.Drawing
         }
 
         // Returns true if this is a static/immutable image (from resources)
-        // Static images should NOT be disposed by caller
+        // Borrowers must not dispose the native image; this Image remains its owner.
         public bool IsStaticImage()
         {
             return skImage != null && OffscreenSurface == null;
         }
 
-        // Get SKImage - returns an owned reference (DO NOT DISPOSE by caller)
+        // Get SKImage - returns a borrowed reference (DO NOT DISPOSE by caller).
+        // Concurrent borrowers must hold NativeImageLock through the native call.
         // The Image object owns this SKImage and will dispose it
         public SKImage GetSkImage()
         {
-            if (IsStaticImage())
-                return skImage;
-
-            if (OffscreenSurface != null)
+            lock (NativeImageLock)
             {
-                // For surfaces, create new snapshot if invalidated or none exists
-                if (skImage == null || snapshotInvalidated)
+                if (IsDisposed)
+                    throw new ObjectDisposedException(nameof(Image));
+                if (IsStaticImage())
+                    return skImage;
+
+                if (OffscreenSurface != null)
                 {
-                    // CRITICAL: Flush first to ensure GPU commands complete
-                    OffscreenSurface.Canvas.Flush();
-                    
-                    // Dispose any previously pending snapshot - should be safe now
-                    pendingDisposal?.Dispose();
-                    pendingDisposal = null;
-                    
-                    // Store current snapshot for deferred disposal
-                    pendingDisposal = skImage;
-                    
-                    // Create new snapshot
-                    skImage = OffscreenSurface.Snapshot();
-                    snapshotInvalidated = false;
-                    
-                    // Don't dispose old snapshot yet - GPU might still be using it
-                    // It will be disposed on NEXT snapshot creation or final Dispose()
+                    // For surfaces, create new snapshot if invalidated or none exists
+                    if (skImage == null || snapshotInvalidated)
+                    {
+                        // CRITICAL: Flush first to ensure GPU commands complete
+                        OffscreenSurface.Canvas.Flush();
+
+                        // Dispose any previously pending snapshot - should be safe now
+                        pendingDisposal?.Dispose();
+                        pendingDisposal = null;
+
+                        // Store current snapshot for deferred disposal
+                        pendingDisposal = skImage;
+
+                        // Create new snapshot
+                        skImage = OffscreenSurface.Snapshot();
+                        snapshotInvalidated = false;
+
+                        // Don't dispose old snapshot yet - GPU might still be using it
+                        // It will be disposed on NEXT snapshot creation or final Dispose()
+                    }
+                    return skImage;
                 }
-                return skImage;
+                throw new Exception("Bitmap has no SKImage");
             }
-            throw new Exception("Bitmap has no SKImage");
         }
 
         // Call this when the surface has been modified to invalidate cached snapshot
         public void InvalidateSnapshot()
         {
-            // Just mark as invalidated - actual disposal happens in GetSkImage()
-            // This prevents disposing while GPU might still be using it
-            snapshotInvalidated = true;
+            lock (NativeImageLock)
+            {
+                if (IsDisposed)
+                    return;
+                // Just mark as invalidated - actual disposal happens in GetSkImage()
+                // This prevents disposing while GPU might still be using it
+                snapshotInvalidated = true;
+            }
         }
 
         public virtual void Dispose()
         {
-            /*
-            if (skBitmap != null)
+            lock (NativeImageLock)
             {
-                skBitmap.Dispose();
-                skBitmap = null;
-            }
-            */
-            if (skImage != null && !IsStaticImage())
-            {
-                // Only dispose snapshots, not static images
-                var temp = skImage;
+                if (IsDisposed)
+                    return;
+                IsDisposed = true;
+                // This owner releases both immutable resources and surface snapshots.
+                skImage?.Dispose();
                 skImage = null;
-                temp?.Dispose();
-            }
-            // Also dispose any pending snapshot
-            if (pendingDisposal != null)
-            {
-                pendingDisposal.Dispose();
-                pendingDisposal = null;
-            }
-            if (OffscreenSurface != null)
-            {
-                OffscreenSurface.Dispose();
-                OffscreenSurface = null;
+                // Also dispose any pending snapshot
+                if (pendingDisposal != null)
+                {
+                    pendingDisposal.Dispose();
+                    pendingDisposal = null;
+                }
+                if (OffscreenSurface != null)
+                {
+                    OffscreenSurface.Dispose();
+                    OffscreenSurface = null;
+                }
             }
         }
 	}
@@ -167,7 +178,7 @@ namespace System.Drawing
         private float _scaleFactor = 1.0f;
         public override float ScaleFactor => _scaleFactor;
 
-        // Constructor for immutable resources
+        // Takes ownership of the immutable resource.
         public Bitmap(SKImage image)
         {
             skImage = image;
@@ -175,7 +186,7 @@ namespace System.Drawing
             Height = image.Height;
         }
 
-        // Constructor for high-DPI images (e.g. SVG rasterized at higher scale).
+        // Takes ownership of the high-DPI image (e.g. SVG rasterized at higher scale).
         // logicalWidth/Height are the display dimensions; the SKImage has more physical pixels.
         public Bitmap(SKImage image, int logicalWidth, int logicalHeight)
         {

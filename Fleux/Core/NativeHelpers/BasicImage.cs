@@ -62,7 +62,9 @@ public class BasicImage : IImage
     
     public uint Release()
     {
-        bitmap = null;
+        // Retain the managed bitmap for late frames; its disposed owner makes
+        // DrawImage skip native submission safely instead of racing a null field.
+        bitmap?.Dispose();
         return 0;
     }
 }

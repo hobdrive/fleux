@@ -113,11 +113,8 @@ public class DoubleBufferedControl : SKGLView
         var tBitmapDraw = 0;
         lock (offBmp)
         {
-            var cPaint = currentEffect?.GetState() as SKPaint;
-            if (cPaint == null)
-            {
-                cPaint = CanvasPaint;
-            }
+            using var effectPaint = currentEffect?.GetState() as SKPaint;
+            var cPaint = effectPaint ?? CanvasPaint;
             var t4 = System.Environment.TickCount;
             
             var skImage = offBmp.GetSkImage();

@@ -194,7 +194,7 @@
             ReleaseAllFromDictionary(this.penMap, p => p.Dispose());
             ReleaseAllFromDictionary(this.bitmapMap, b => b.Dispose());
             ReleaseAllFromDictionary(this.bitmapSizedMap, b => b.Dispose());
-            ReleaseAllFromDictionary(this.iimagesMap, i => { });
+            ReleaseAllFromDictionary(this.iimagesMap, i => i.Dispose());
         }
 
 		private IImageResourceProvider GetImageResourceProvider()

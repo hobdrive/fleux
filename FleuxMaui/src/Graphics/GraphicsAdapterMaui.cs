@@ -68,69 +68,89 @@ public class Graphics : IDisposable
 
     public void DrawImage(Image image, Rectangle target, Rectangle source, GraphicsUnit gu)
     {
-        if (DebugIgnoreImages)
-            return;
-        skPaint.Color = SKColors.White;
-        skPaint.Style = SKPaintStyle.Fill;
+        lock (image.NativeImageLock)
+        {
+            if (image.IsDisposed)
+                return;
+            if (DebugIgnoreImages)
+                return;
+            skPaint.Color = SKColors.White;
+            skPaint.Style = SKPaintStyle.Fill;
 
-        var sf = image.ScaleFactor;
-        var srcRect = new SKRect(source.X * sf, source.Y * sf, (source.X + source.Width) * sf, (source.Y + source.Height) * sf);
-        var dstRect = new SKRect(target.X, target.Y, target.X + target.Width, target.Y + target.Height);
+            var sf = image.ScaleFactor;
+            var srcRect = new SKRect(source.X * sf, source.Y * sf, (source.X + source.Width) * sf, (source.Y + source.Height) * sf);
+            var dstRect = new SKRect(target.X, target.Y, target.X + target.Width, target.Y + target.Height);
 
-        var skImage = image.GetSkImage();  // Don't dispose - owned by image
-        canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            var skImage = image.GetSkImage();  // Don't dispose - owned by image
+            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+        }
     }
 
     public void DrawImage(Image image, int x, int y)
     {
-        if (DebugIgnoreImages)
-            return;
-        skPaint.Color = SKColors.White;
-        skPaint.Style = SKPaintStyle.Fill;
+        lock (image.NativeImageLock)
+        {
+            if (image.IsDisposed)
+                return;
+            if (DebugIgnoreImages)
+                return;
+            skPaint.Color = SKColors.White;
+            skPaint.Style = SKPaintStyle.Fill;
 
-        var sf = image.ScaleFactor;
-        var skImage = image.GetSkImage();  // Don't dispose - owned by image
-        var srcRect = new SKRect(0, 0, image.Width * sf, image.Height * sf);
-        var dstRect = new SKRect(x, y, x + image.Width, y + image.Height);
-        canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            var sf = image.ScaleFactor;
+            var skImage = image.GetSkImage();  // Don't dispose - owned by image
+            var srcRect = new SKRect(0, 0, image.Width * sf, image.Height * sf);
+            var dstRect = new SKRect(x, y, x + image.Width, y + image.Height);
+            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+        }
     }
 
     public void DrawImage(Image image, int x, int y, Rectangle source, GraphicsUnit gu)
     {
-        if (DebugIgnoreImages)
-            return;
-        skPaint.Color = SKColors.White;
-        skPaint.Style = SKPaintStyle.Fill;
+        lock (image.NativeImageLock)
+        {
+            if (image.IsDisposed)
+                return;
+            if (DebugIgnoreImages)
+                return;
+            skPaint.Color = SKColors.White;
+            skPaint.Style = SKPaintStyle.Fill;
 
-        var sf = image.ScaleFactor;
-        var srcRect = new SKRect(source.X * sf, source.Y * sf, (source.X + source.Width) * sf, (source.Y + source.Height) * sf);
-        var skImage = image.GetSkImage();  // Don't dispose - owned by image
-        canvas.DrawImage(skImage, srcRect, new SKRect(x, y, x + source.Width, y + source.Height), skPaint);
+            var sf = image.ScaleFactor;
+            var srcRect = new SKRect(source.X * sf, source.Y * sf, (source.X + source.Width) * sf, (source.Y + source.Height) * sf);
+            var skImage = image.GetSkImage();  // Don't dispose - owned by image
+            canvas.DrawImage(skImage, srcRect, new SKRect(x, y, x + source.Width, y + source.Height), skPaint);
+        }
     }
 
     public void DrawImage(Image image, Rectangle to, int fromx, int fromy, int fromw, int fromh, GraphicsUnit gu, ImageAttributes ia)
     {
-        if (DebugIgnoreImages)
-            return;
-        skPaint.Color = SKColors.White;
-        skPaint.Style = SKPaintStyle.Fill;
-        // take ia.GetColorMatrix().Matrix[3][3] as transparency
-        if (ia != null && ia.GetColorMatrix() != null)
+        lock (image.NativeImageLock)
         {
-            float transparency = ia.GetColorMatrix().Matrix[3][3];
-            skPaint.Color = skPaint.Color.WithAlpha((byte)(255 * (transparency)));
-        }
+            if (image.IsDisposed)
+                return;
+            if (DebugIgnoreImages)
+                return;
+            skPaint.Color = SKColors.White;
+            skPaint.Style = SKPaintStyle.Fill;
+            // take ia.GetColorMatrix().Matrix[3][3] as transparency
+            if (ia != null && ia.GetColorMatrix() != null)
+            {
+                float transparency = ia.GetColorMatrix().Matrix[3][3];
+                skPaint.Color = skPaint.Color.WithAlpha((byte)(255 * (transparency)));
+            }
 
-        var sf = image.ScaleFactor;
-        var srcRect = new SKRect(fromx * sf, fromy * sf, (fromx + fromw) * sf, (fromy + fromh) * sf);
-        var dstRect = new SKRect(to.X, to.Y, to.X + to.Width, to.Y + to.Height);
+            var sf = image.ScaleFactor;
+            var srcRect = new SKRect(fromx * sf, fromy * sf, (fromx + fromw) * sf, (fromy + fromh) * sf);
+            var dstRect = new SKRect(to.X, to.Y, to.X + to.Width, to.Y + to.Height);
 
 #if xDEBUG
-        FleuxApplication.Log($"DB {this.GetHashCode()} DrawImage: from {srcRect.ToString()} to {dstRect.ToString()} canvas Matrix {canvas.TotalMatrix.ToString()}");
+            FleuxApplication.Log($"DB {this.GetHashCode()} DrawImage: from {srcRect.ToString()} to {dstRect.ToString()} canvas Matrix {canvas.TotalMatrix.ToString()}");
 #endif
 
-        var skImage = image.GetSkImage();  // Don't dispose - owned by image
-        canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            var skImage = image.GetSkImage();  // Don't dispose - owned by image
+            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+        }
     }
 
     public void DrawLine(Pen pen, int x1, int y1, int x2, int y2)
@@ -230,7 +250,7 @@ public class Graphics : IDisposable
             skPaint.StrokeWidth = brush.StrokeWidth;
         }
 
-        var skFont = font.ToSKFont(text);
+        using var skFont = font.ToSKFont(text);
         var skLineSpacing = skFont.GetFontMetrics(out var fontMetrics);
 
         var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -252,7 +272,7 @@ public class Graphics : IDisposable
         if (DebugIgnoreText)
             return;
 
-        var skFont = font.ToSKFont(text);
+        using var skFont = font.ToSKFont(text);
         var skLineSpacing = skFont.GetFontMetrics(out var fontMetrics);
 
         float lineHeight = fontMetrics.Descent - fontMetrics.Ascent;
@@ -269,7 +289,7 @@ public class Graphics : IDisposable
             return Size.Empty;
         skPaint.Style = SKPaintStyle.Fill;
 
-        var skFont = font.ToSKFont(text);
+        using var skFont = font.ToSKFont(text);
         var skLineSpacing = skFont.GetFontMetrics(out var fontMetrics);
 
         float lineHeight = fontMetrics.Descent - fontMetrics.Ascent;
@@ -309,7 +329,7 @@ public class Graphics : IDisposable
         if (DebugIgnoreText)
             return Size.Empty;
 
-        var skFont = font.ToSKFont(text);
+        using var skFont = font.ToSKFont(text);
         var bounds = new SKRect();
         // Layout measures filled glyphs. The shared paint may still contain the
         // stroke from a button border or an outlined sensor value; including it
@@ -392,5 +412,7 @@ public class Graphics : IDisposable
 
     public void Dispose()
     {
+        // The target image owns the canvas; this adapter owns only its paint.
+        skPaint.Dispose();
     }
 }

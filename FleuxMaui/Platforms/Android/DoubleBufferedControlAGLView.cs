@@ -163,11 +163,8 @@ public class DoubleBufferedControlAGLView : SKGLSurfaceView
         {
             if (offBmp != null)
             {
-                var cPaint = currentEffect?.GetState() as SKPaint;
-                if (cPaint == null)
-                {
-                    cPaint = CanvasPaint;
-                }
+                using var effectPaint = currentEffect?.GetState() as SKPaint;
+                var cPaint = effectPaint ?? CanvasPaint;
                 var t4 = System.Environment.TickCount;
                 
                 try

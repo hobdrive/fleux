@@ -50,7 +50,7 @@ public class SkImageResourceProvider : IImageResourceProvider
         Bitmap bmp = null;
         if (imagePath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
         {
-            var svg = new Svg.Skia.SKSvg();
+            using var svg = new Svg.Skia.SKSvg();
             svg.Load(imagePath);
 
             var picture = svg.Picture;
