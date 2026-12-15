@@ -12,12 +12,13 @@ public class Graphics : IDisposable
 
     protected Image Image;
     
+    private static readonly SKSamplingOptions ImageSampling = new(SKFilterMode.Linear);
+
     SKCanvas canvas;
 
     SKPaint skPaint = new SKPaint
     {
         IsAntialias = false,
-        FilterQuality = SKFilterQuality.Low,
         Style = SKPaintStyle.Stroke,
         StrokeWidth = 1,
     };
@@ -82,7 +83,7 @@ public class Graphics : IDisposable
             var dstRect = new SKRect(target.X, target.Y, target.X + target.Width, target.Y + target.Height);
 
             var skImage = image.GetSkImage();  // Don't dispose - owned by image
-            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            canvas.DrawImage(skImage, srcRect, dstRect, ImageSampling, skPaint);
         }
     }
 
@@ -101,7 +102,7 @@ public class Graphics : IDisposable
             var skImage = image.GetSkImage();  // Don't dispose - owned by image
             var srcRect = new SKRect(0, 0, image.Width * sf, image.Height * sf);
             var dstRect = new SKRect(x, y, x + image.Width, y + image.Height);
-            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            canvas.DrawImage(skImage, srcRect, dstRect, ImageSampling, skPaint);
         }
     }
 
@@ -119,7 +120,7 @@ public class Graphics : IDisposable
             var sf = image.ScaleFactor;
             var srcRect = new SKRect(source.X * sf, source.Y * sf, (source.X + source.Width) * sf, (source.Y + source.Height) * sf);
             var skImage = image.GetSkImage();  // Don't dispose - owned by image
-            canvas.DrawImage(skImage, srcRect, new SKRect(x, y, x + source.Width, y + source.Height), skPaint);
+            canvas.DrawImage(skImage, srcRect, new SKRect(x, y, x + source.Width, y + source.Height), ImageSampling, skPaint);
         }
     }
 
@@ -149,7 +150,7 @@ public class Graphics : IDisposable
 #endif
 
             var skImage = image.GetSkImage();  // Don't dispose - owned by image
-            canvas.DrawImage(skImage, srcRect, dstRect, skPaint);
+            canvas.DrawImage(skImage, srcRect, dstRect, ImageSampling, skPaint);
         }
     }
 

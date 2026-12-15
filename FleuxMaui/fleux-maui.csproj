@@ -28,11 +28,20 @@
 
 	</PropertyGroup>
 
+  <PropertyGroup>
+    <SkiaSharpVersion>3.119.0</SkiaSharpVersion>
+    <SvgSkiaVersion>3.0.3</SvgSkiaVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-ios' Or '$(TargetFramework)' == 'net9.0-maccatalyst'">
+    <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
+    <SvgSkiaVersion>5.2.5</SvgSkiaVersion>
+  </PropertyGroup>
+
 	<ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="SkiaSharp" Version="3.119.0" />
-		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="3.119.0" />
-		<PackageReference Include="Svg.Skia" Version="3.0.3" />
+		<PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="$(SkiaSharpVersion)" />
+		<PackageReference Include="Svg.Skia" Version="$(SvgSkiaVersion)" />
 	</ItemGroup>
 
   <ItemGroup>
