@@ -30,17 +30,20 @@
 
   <PropertyGroup>
     <SkiaSharpVersion>3.119.0</SkiaSharpVersion>
+    <SkiaSharpMauiVersion>3.119.0</SkiaSharpMauiVersion>
     <SvgSkiaVersion>3.0.3</SvgSkiaVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-ios' Or '$(TargetFramework)' == 'net9.0-maccatalyst'">
     <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
+    <!-- 4.159.0 throws during SKGLView construction with its compiled Window binding. -->
+    <SkiaSharpMauiVersion>4.158.1</SkiaSharpMauiVersion>
     <SvgSkiaVersion>5.2.5</SvgSkiaVersion>
   </PropertyGroup>
 
 	<ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
-		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="$(SkiaSharpVersion)" />
+		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="$(SkiaSharpMauiVersion)" />
 		<PackageReference Include="Svg.Skia" Version="$(SvgSkiaVersion)" />
 	</ItemGroup>
 
