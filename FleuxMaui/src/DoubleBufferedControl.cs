@@ -61,7 +61,6 @@ public class DoubleBufferedControl : SKGLView
     SKPaint CanvasPaint = new SKPaint
     {
         IsAntialias = false,
-        FilterQuality = SKFilterQuality.High,
         Style = SKPaintStyle.Fill
     };
 
@@ -119,7 +118,8 @@ public class DoubleBufferedControl : SKGLView
             
             var skImage = offBmp.GetSkImage();
             CanvasPresentation.DrawImage(canvas, skImage, info.Width, info.Height, cPaint,
-                FleuxApplication.HorizontalMirror, FleuxApplication.VerticalMirror);
+                FleuxApplication.HorizontalMirror, FleuxApplication.VerticalMirror,
+                effectPaint == null ? CanvasPresentation.BicubicSampling : default);
             tBitmapDraw = System.Environment.TickCount - t4;
 
             updcntflush++;
@@ -139,22 +139,18 @@ public class DoubleBufferedControl : SKGLView
                 totime = 0;
             }
 
-            using (SKPaint paint = new SKPaint())
-                {
-                    paint.Color = SKColors.Black;
-                    paint.TextAlign = SKTextAlign.Left;
-                    paint.TextSize = (int)Fleux.Core.FleuxApplication.ScaleFromLogic(8);
+            using var paint = new SKPaint { Color = SKColors.Black };
+            using var font = new SKFont(SKTypeface.Default, (int)FleuxApplication.ScaleFromLogic(8));
+            var metrics = font.Metrics;
+            var y = metrics.Descent - metrics.Ascent;
+            const int offset = 10;
+            int lineHeight = (int)(y * 1.2f);
 
-                    var y = paint.FontMetrics.Descent - paint.FontMetrics.Ascent; // normalize
-
-                    int offset = 10;
-                    int lineHeight = (int)(y * 1.2f);
-
-                    canvas.DrawRect(new SKRect(offset, 0, 200.ToPixels(), lineHeight * 4), new SKPaint { Color = SKColors.White.WithAlpha(200), Style = SKPaintStyle.Fill, });
-                    canvas.DrawText($"Frame #{updcnt} Total:{tTotal.ToString().PadLeft(3)}ms Clear:{tClear}ms Buf:{tCreateBuffer}ms", offset, y, paint);
-                    canvas.DrawText($"Avg1K:{cavg.ToString().PadLeft(3)}ms Draw:{tDraw.ToString().PadLeft(3)}ms BmpDraw:{tBitmapDraw}ms Canvas:{Fleux.UIElements.Canvas.drawtime.ToString().PadLeft(3)}ms", offset, y + lineHeight, paint);
-                    canvas.DrawText($"Size:{info.Width}x{info.Height} OffBmp:{OffBmpWidth}x{OffBmpHeight} Scale:{DownScale}", offset, y + lineHeight * 2, paint);
-                }
+            using var backgroundPaint = new SKPaint { Color = SKColors.White.WithAlpha(200) };
+            canvas.DrawRect(new SKRect(offset, 0, 200.ToPixels(), lineHeight * 4), backgroundPaint);
+            canvas.DrawText($"Frame #{updcnt} Total:{tTotal.ToString().PadLeft(3)}ms Clear:{tClear}ms Buf:{tCreateBuffer}ms", offset, y, SKTextAlign.Left, font, paint);
+            canvas.DrawText($"Avg1K:{cavg.ToString().PadLeft(3)}ms Draw:{tDraw.ToString().PadLeft(3)}ms BmpDraw:{tBitmapDraw}ms Canvas:{Fleux.UIElements.Canvas.drawtime.ToString().PadLeft(3)}ms", offset, y + lineHeight, SKTextAlign.Left, font, paint);
+            canvas.DrawText($"Size:{info.Width}x{info.Height} OffBmp:{OffBmpWidth}x{OffBmpHeight} Scale:{DownScale}", offset, y + lineHeight * 2, SKTextAlign.Left, font, paint);
         }
     }
 

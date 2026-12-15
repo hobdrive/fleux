@@ -76,7 +76,6 @@ public class DoubleBufferedControlAGLView : SKGLSurfaceView
     SKPaint CanvasPaint = new SKPaint
     {
         IsAntialias = false,
-        FilterQuality = SKFilterQuality.High,
         Style = SKPaintStyle.Fill
     };
 
@@ -173,7 +172,8 @@ public class DoubleBufferedControlAGLView : SKGLSurfaceView
                     if (skImage != null)
                     {
                         CanvasPresentation.DrawImage(canvas, skImage, info.Width, info.Height, cPaint,
-                            FleuxApplication.HorizontalMirror, FleuxApplication.VerticalMirror);
+                            FleuxApplication.HorizontalMirror, FleuxApplication.VerticalMirror,
+                            effectPaint == null ? CanvasPresentation.BicubicSampling : default);
                     }
                 }
                 catch (Exception ex)
